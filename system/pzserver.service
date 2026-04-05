@@ -1,0 +1,42 @@
+[Unit]
+Description=Project Zomboid Dedicated Server (Build 42)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pzserver
+Group=pzserver
+WorkingDirectory=/home/pzserver/pzserver
+
+# --- 起動前に SteamCMD で本体を更新 ---
+ExecStartPre=/home/pzserver/steamcmd/steamcmd.sh \
+  +force_install_dir /home/pzserver/pzserver \
+  +login anonymous \
+  +app_update 380870 -beta unstable \
+  +quit
+
+# --- サーバー起動 ---
+ExecStart=/home/pzserver/pzserver/start-server.sh -servername servertest
+
+# --- 停止処理：save 完了をログで検知してから quit ---
+ExecStop=/bin/bash -c '\
+  echo save > /home/pzserver/pzserver/server-console.in; \
+  tail -n0 -F /home/pzserver/Zomboid/Logs/server-console.txt | \
+  sed "/Save completed/ q"; \
+  echo quit > /home/pzserver/pzserver/server-console.in \
+'
+
+# --- クラッシュ時の自動復帰 ---
+Restart=always
+RestartSec=10
+
+# --- メモリ不足(OOM)時の自動再起動 ---
+OOMPolicy=restart
+
+# --- ログを journalctl に出力 ---
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart Project Zomboid Server
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart pzserver
